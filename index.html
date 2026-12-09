@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible,.hot:focus-visible{outline:3px solid va
 .say .mm{width:50px;height:50px;flex:none}
 .say p{margin:0;font-weight:600;font-size:15px}
 .say .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.say .acts button{min-height:34px;font-size:13px}
+.hud{grid-template-columns:minmax(0,1fr) 296px}.say>div{min-width:0}.inv{flex-wrap:wrap;justify-content:center;max-width:296px}.inv #exam{flex:1 1 100%;min-height:40px!important}
 .inv{display:flex;gap:8px;align-items:center;background:var(--panel);border-radius:16px;padding:8px 10px;border:1px solid rgba(255,255,255,.06)}
 .slot{width:58px;height:58px;border-radius:14px;background:var(--panel2);border:2px solid rgba(255,255,255,.08);padding:4px;display:grid;place-items:center;min-height:0}
 .slot svg{width:100%;height:100%}
@@ -241,7 +242,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;p
 body.big .zoom p,body.big .ev p,body.big .case,body.big .logl li,body.big .say p,body.big .case .opts button,body.big .qo button,body.big .dossier p{font-size:20px}
 body.big .sticky{font-size:31px}body.big .hand{font-size:31px}body.big .chalk{font-size:33px}body.big .zoom{max-width:1000px}
 @media(max-width:900px){.dgrid,.keys4{grid-template-columns:minmax(0,1fr)}.dart{max-width:200px}}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.eye{max-width:220px}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}.zgrid{grid-template-columns:minmax(0,1fr)}.hud{grid-template-columns:minmax(0,1fr)}.game{width:100%}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.eye{max-width:220px}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}.zgrid{grid-template-columns:minmax(0,1fr)}.hud{grid-template-columns:minmax(0,1fr)}.inv{max-width:none}.game{width:100%}}
 @media(max-width:600px){.tips,.two{grid-template-columns:minmax(0,1fr)}.slot{width:52px;height:52px}.arrow{width:44px;height:44px;font-size:22px}.wheel output{width:50px;height:64px;font-size:36px}.top .t{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
