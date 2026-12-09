@@ -37,6 +37,7 @@ button:hover{border-color:var(--lima)}
 .row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
 .pts{font-size:34px;font-weight:800;color:var(--lima);line-height:1}.pts small{font-size:13px;color:var(--mut);font-weight:400}
 .meta{text-align:right;color:var(--mut);font-size:13px}
+.kick{background:transparent;border:1px solid var(--line);color:var(--mut);font-size:12px;padding:5px 10px;border-radius:8px;margin-top:8px}.kick:hover{border-color:var(--bad);color:#ffd7d3}
 .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 10px;font-size:18px}
 .err{background:#3a1c1c;border:1px solid var(--bad);color:#ffd7d3;margin:0 clamp(16px,3vw,40px) 12px;padding:10px 14px;border-radius:12px;display:none}
 body.tv .name{font-size:30px}body.tv .pts{font-size:46px}body.tv .where{font-size:18px}
@@ -83,7 +84,8 @@ function draw(){
   const changed=last[r.id]!==undefined&&last[r.id]!==(r.mision+"|"+r.puntos);
   return `<article class="c ${r.k}${changed?" up":""}"><div class="top"><div><div class="pos">Puesto ${i+1}</div><div class="name">${esc(r.curso)||"Sin nombre"}</div><div class="doc">${esc(r.docente)||"—"}</div></div><span class="badge ${r.k}">${bd}</span></div>
   <div class="steps" aria-label="Misión ${m} de 8">${steps}</div><div class="where">${dnd}</div>
-  <div class="row"><div class="pts">${+r.puntos||0} <small>puntos</small></div><div class="meta">⏱ ${mmss(r.tiempo)}<br>${ago(+r.at||0)}</div></div></article>`}).join("");
+  <div class="row"><div class="pts">${+r.puntos||0} <small>puntos</small></div><div class="meta">⏱ ${mmss(r.tiempo)}<br>${ago(+r.at||0)}</div></div><button class="kick" data-id="${esc(r.id)}" data-n="${esc(r.curso)}">Expulsar</button></article>`}).join("");
+ document.querySelectorAll(".kick").forEach(b=>b.onclick=()=>kick(b.dataset.id,b.dataset.n));
  last={};list.forEach(r=>last[r.id]=r.mision+"|"+r.puntos);
 }
 async function pull(){
@@ -93,6 +95,14 @@ async function pull(){
   $("#err").style.display="none";$("#dot").classList.remove("off");$("#st").textContent="En vivo · actualizado "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   draw();
  }catch(e){$("#err").style.display="block";$("#dot").classList.add("off");$("#st").textContent="Sin conexión"}
+}
+async function kick(id,n){
+ if(!confirm("¿Expulsar a «"+n+"» del ranking? Su partida se archiva y no podrá volver a aparecer."))return;
+ let k=sessionStorage.getItem("oss-k")||prompt("Clave de docente:");if(!k)return;
+ try{const j=await fetch(API,{method:"POST",body:JSON.stringify({accion:"expulsar",id:id,clave:k})}).then(r=>r.json());
+  if(j.ok){sessionStorage.setItem("oss-k",k);rows=rows.filter(r=>r.id!==id);draw();setTimeout(pull,1500)}
+  else{sessionStorage.removeItem("oss-k");alert(j.error==="clave"?"Clave incorrecta.":"No se pudo expulsar ("+j.error+"). Si dice «accion», falta actualizar el script.")}
+ }catch(e){alert("Sin conexión.")}
 }
 $("#tv").onclick=()=>{document.body.classList.toggle("tv");if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})};
 pull();setInterval(pull,5000);setInterval(draw,1000);
