@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel en vivo · Operación Sin Señal</title>
+<style>
+:root{--bg:#0d1322;--card:#151d33;--line:#26314f;--tx:#e8edf7;--mut:#8f9bb8;--lima:#CCEF3A;--cy:#36c5d9;--ok:#2fbf71;--warn:#f2c230;--bad:#e2463b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1b2748,transparent),var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px clamp(16px,3vw,40px)}
+h1{margin:0;font-size:clamp(22px,3vw,34px)}h1 span{color:var(--lima)}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.live{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(47,191,113,.7);animation:p 1.6s infinite}
+.dot.off{background:var(--bad);animation:none}
+@keyframes p{70%{box-shadow:0 0 0 10px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+button{background:#1d2845;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--lima)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;padding:0 clamp(16px,3vw,40px)}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tile b{display:block;font-size:clamp(30px,4vw,46px);line-height:1.1}.tile span{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:20px clamp(16px,3vw,40px) 40px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;position:relative;transition:transform .3s,border-color .3s}
+.c.play{border-color:rgba(47,191,113,.55)}.c.done{border-color:rgba(204,239,58,.7)}.c.idle{opacity:.6}
+.c.up{animation:up 1.2s}
+@keyframes up{0%{box-shadow:0 0 0 3px var(--lima)}100%{box-shadow:0 0 0 0 transparent}}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.name{font-size:22px;font-weight:700}.doc{color:var(--mut);font-size:14px}
+.pos{font-size:13px;color:var(--mut)}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.badge.play{background:rgba(47,191,113,.18);color:var(--ok)}.badge.done{background:rgba(204,239,58,.18);color:var(--lima)}.badge.idle{background:rgba(242,194,48,.15);color:var(--warn)}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:14px 0 6px}
+.steps i{height:10px;border-radius:5px;background:#26314f}.steps i.on{background:var(--cy)}.steps i.cur{background:var(--lima);animation:bl 1s infinite alternate}
+@keyframes bl{to{opacity:.35}}
+.where{font-size:14px;color:var(--tx)}
+.row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
+.pts{font-size:34px;font-weight:800;color:var(--lima);line-height:1}.pts small{font-size:13px;color:var(--mut);font-weight:400}
+.meta{text-align:right;color:var(--mut);font-size:13px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 10px;font-size:18px}
+.err{background:#3a1c1c;border:1px solid var(--bad);color:#ffd7d3;margin:0 clamp(16px,3vw,40px) 12px;padding:10px 14px;border-radius:12px;display:none}
+body.tv .name{font-size:30px}body.tv .pts{font-size:46px}body.tv .where{font-size:18px}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Panel en vivo · <span>Operación Sin Señal</span></h1><div class="sub">Quién está jugando ahora, en qué misión va y cuántos puntos lleva.</div></div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <div class="live"><span class="dot" id="dot"></span><span id="st">Conectando…</span></div>
+  <button id="tv">Modo proyector</button>
+ </div>
+</header>
+<div class="err" id="err">No se pudo leer el ranking. Reintentando…</div>
+<section class="tiles" aria-label="Resumen">
+ <div class="tile"><b id="tPlay">0</b><span>jugando ahora</span></div>
+ <div class="tile"><b id="tDone">0</b><span>terminaron</span></div>
+ <div class="tile"><b id="tAll">0</b><span>cursos en total</span></div>
+ <div class="tile"><b id="tAvg">0</b><span>puntos promedio</span></div>
+</section>
+<main class="grid" id="grid"><div class="empty">Esperando datos…</div></main>
+<script>
+const API="https://script.google.com/macros/s/AKfycbzd7176Q-YoWmCquVjCBc55HAnptjI-TNOm8GbDmEkjmdH_S0gDsLMtLtlg-1ibMXMT/exec";
+const NAMES=["Salón de Sofía","Salón de Sofía","Sala de informática","Sala de informática","Moderación","Moderación","Servidores","Servidores"];
+const ACTIVE_MS=120000;
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mmss=s=>{s=Math.max(0,Math.round(+s||0));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const ago=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<5?"ahora":s<60?"hace "+s+" s":s<3600?"hace "+Math.floor(s/60)+" min":"hace "+Math.floor(s/3600)+" h"};
+let last={},rows=[];
+function draw(){
+ const now=Date.now();
+ const list=rows.map(r=>{const fin=r.estado==="fin"||r.estado==="terminó";const act=now-(+r.at||0)<ACTIVE_MS;return {...r,k:fin?"done":act?"play":"idle"}})
+  .sort((a,b)=>(+b.puntos||0)-(+a.puntos||0));
+ const play=list.filter(r=>r.k==="play").length,done=list.filter(r=>r.k==="done").length;
+ $("#tPlay").textContent=play;$("#tDone").textContent=done;$("#tAll").textContent=list.length;
+ $("#tAvg").textContent=list.length?Math.round(list.reduce((a,r)=>a+(+r.puntos||0),0)/list.length):0;
+ if(!list.length){$("#grid").innerHTML='<div class="empty">Todavía no hay cursos jugando. Cuando alguien entre al juego, aparecerá aquí.</div>';return}
+ $("#grid").innerHTML=list.map((r,i)=>{
+  const m=Math.min(8,Math.max(0,+r.mision||0));const fin=r.k==="done";
+  const steps=[...Array(8)].map((_,j)=>`<i class="${j<m?"on":""}${!fin&&j===m?" cur":""}"></i>`).join("");
+  const dnd=fin?"Terminó la misión":"Misión "+Math.min(8,m+1)+" de 8 · "+NAMES[Math.min(7,m)];
+  const bd=fin?"Terminó":r.k==="play"?"Jugando":"Sin actividad";
+  const changed=last[r.id]!==undefined&&last[r.id]!==(r.mision+"|"+r.puntos);
+  return `<article class="c ${r.k}${changed?" up":""}"><div class="top"><div><div class="pos">Puesto ${i+1}</div><div class="name">${esc(r.curso)||"Sin nombre"}</div><div class="doc">${esc(r.docente)||"—"}</div></div><span class="badge ${r.k}">${bd}</span></div>
+  <div class="steps" aria-label="Misión ${m} de 8">${steps}</div><div class="where">${dnd}</div>
+  <div class="row"><div class="pts">${+r.puntos||0} <small>puntos</small></div><div class="meta">⏱ ${mmss(r.tiempo)}<br>${ago(+r.at||0)}</div></div></article>`}).join("");
+ last={};list.forEach(r=>last[r.id]=r.mision+"|"+r.puntos);
+}
+async function pull(){
+ try{
+  const j=await fetch(API+"?accion=ranking",{cache:"no-store"}).then(r=>r.json());
+  if(!j.ok)throw 0;rows=j.partidas||[];
+  $("#err").style.display="none";$("#dot").classList.remove("off");$("#st").textContent="En vivo · actualizado "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  draw();
+ }catch(e){$("#err").style.display="block";$("#dot").classList.add("off");$("#st").textContent="Sin conexión"}
+}
+$("#tv").onclick=()=>{document.body.classList.toggle("tv");if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})};
+pull();setInterval(pull,5000);setInterval(draw,1000);
+</script>
+</body>
+</html>
