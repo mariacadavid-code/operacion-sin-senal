@@ -136,6 +136,7 @@ button:focus-visible,input:focus-visible,.hot:focus-visible{outline:3px solid va
 .logl li b{color:var(--lime)}
 .tf{display:inline-flex;gap:4px;margin-left:6px}.tf button{min-height:30px;font-size:12px;padding:0 10px;background:rgba(255,255,255,.08)}.tf button.on{background:var(--lime);color:#1b2410}
 /* inicio y final */
+.slide{width:100%;display:block;border-radius:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .intro{max-width:1100px;margin:clamp(16px,4vw,48px) auto;padding:0 14px}
 .hero{position:relative;border-radius:28px;overflow:hidden;min-height:520px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:20px;padding:clamp(22px,4vw,48px);background:radial-gradient(600px 400px at 80% 40%,rgba(180,70,220,.35),transparent),radial-gradient(500px 300px at 10% 90%,rgba(85,214,255,.2),transparent),#0f1528;box-shadow:0 30px 70px rgba(0,0,0,.6)}
 .hero h1{font-size:clamp(42px,6vw,80px)}.hero h1 em{display:block;font-style:normal;color:var(--lime);text-shadow:0 0 30px rgba(204,239,58,.45)}
@@ -584,7 +585,7 @@ const ACH=[
  {k:"detective",n:"Detective de mitos",d:"Marcaron bien los 10 datos de la Bitácora.",ok:detective},
  {k:"reloj",n:"Contra el reloj",d:"Les sobraron 5 minutos o más.",ok:()=>S.limit?(!S.over&&S.left>=300):S.elapsed<=900},
  {k:"inmunes",n:"Inmunes a ATRAPA",d:"No tocaron ninguna notificación tramposa.",ok:()=>!S.trapped},
- {k:"mente",n:"Mente entrenada",d:"Acertaron los 4 retos del entrenamiento a la primera.",ok:()=>S.briefDone&&!S.briefSkipped&&!S.quizMiss},
+ {k:"mente",n:"Mente entrenada",d:"Vieron todo el entrenamiento antes de entrar.",ok:()=>S.briefDone&&!S.briefSkipped},
  {k:"secreto",n:"Modo avión",d:"Encontraron el objeto secreto.",ok:()=>!!F.secreto},
  {k:"bonus",n:"Misión bonus",d:"Superaron la misión bonus.",ok:()=>!!S.bonusOk}];
 const RK="oss-genially-ranking";
@@ -819,31 +820,27 @@ const BRIEF=[
   key:"Lo más seguro casi nunca es lo más popular. A un desconocido: bloquearlo y avisar a un adulto. A una burla: no reenviarla, reportarla y apoyar. A un reto peligroso: decir que no.",
   q:"Te llega un meme que se burla de un compañero. ¿Qué haces?",
   o:[["Lo reenvío: solo es un chiste.",0,"Cada reenvío multiplica el daño."],["No digo nada y sigo.",0,"El silencio también le dice al grupo que está bien."],["No lo reenvío, lo reporto y apoyo a mi compañero.",1,"¡Exacto! Eso es usar la tecnología con cabeza."]]}];
+const SL=["¿Quién maneja a quién?","Estar en clase… pero no estar","Peligros allá afuera","En internet el anonimato no existe","El reto del día"];
 const man=n=>`<details class="man"><summary>Manual del agente · expediente ${n}</summary><p>${BRIEF[n-1].key}</p></details>`;
 function brief(){
  const i=S.brief;
- if(i>=BRIEF.length){
+ if(i>=SL.length){
   app.innerHTML=`<div class="intro"><section class="dossier fade"><div class="dhead"><span class="stampd">APROBADO</span><span>Entrenamiento completo</span></div>
   <h2 style="font-size:clamp(30px,4vw,46px);margin:10px 0">Agentes ${S.team?esc(S.team):""}: listos para entrar</h2>
-  <p>Estos son sus 4 datos clave. Quedan guardados en la <b>Bitácora</b>, en el Manual del agente. Los van a necesitar para abrir las puertas.</p>
+  <p>Estos son sus 4 datos clave, sacados de lo que acaban de ver. Quedan guardados en la <b>Bitácora</b>, en el Manual del agente. Los van a necesitar para abrir las puertas.</p>
   <div class="keys4">${BRIEF.map((b,k)=>`<div><b>Expediente ${k+1} · ${b.t}</b>${b.key}</div>`).join("")}</div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="soft" id="bPrev">Repasar expedientes</button><button class="btn" id="bGo">Entrar al salón de Sofía</button></div></section></div>`;
   $("#bPrev").onclick=()=>{S.brief=0;save();sfx.whoosh();brief()};
   $("#bGo").onclick=()=>{if(!S.runId)S.runId=Date.now();S.briefDone=true;S.screen="game";S.running=true;save();sfx.door();say("Están encerrados en el salón de Sofía. Sofía dice que estudió muchísimo... pero no se acuerda de nada. Exploren: algo no cuadra.");render(true)};return}
- const B=BRIEF[i],ok=S.quiz[i];
- app.innerHTML=`<div class="intro"><section class="dossier fade" aria-label="Expediente ${i+1}"><div class="dhead"><span class="stampd">CONFIDENCIAL</span><span>Entrenamiento de agentes · Expediente ${i+1} de ${BRIEF.length}</span></div>
- <div class="dgrid"><svg class="dart" viewBox="0 0 300 300" aria-hidden="true">${ART[B.art]}</svg><div>
- <h2>${B.t}</h2>${B.p.map(x=>`<p>${x}</p>`).join("")}
- <div class="keybox"><b>Dato clave para la misión</b>${B.key}</div>
- <div class="quiz"><p><b>Pruébenlo:</b> ${B.q}</p><div class="qo">${B.o.map((o,j)=>`<button data-q="${j}" class="${ok&&o[1]?"good":""}">${o[0]}</button>`).join("")}</div><p class="msg ${ok?"good":""}" id="qm">${ok?B.o.find(o=>o[1])[2]:""}</p></div></div></div>
- <div class="dfoot"><div class="pdots">${BRIEF.map((_,k)=>`<i class="${k<i||(k===i&&ok)?"on":k===i?"cur":""}"></i>`).join("")}</div><div style="display:flex;gap:8px"><button class="soft" id="bBack" ${i?"":"disabled"}>Anterior</button><button class="btn" id="bNext" ${ok?"":"disabled"}>${i===BRIEF.length-1?"Terminar entrenamiento":"Siguiente expediente"}</button></div></div></section>
+ const n=SL.length;
+ app.innerHTML=`<div class="intro"><section class="dossier fade slidebox" aria-label="Diapositiva ${i+1} de ${n}"><div class="dhead"><span class="stampd">CONFIDENCIAL</span><span>Entrenamiento de agentes · Diapositiva ${i+1} de ${n}</span></div>
+ <img class="slide" src="slides/${i+1}.jpg" alt="${SL[i]}">
+ <div class="dfoot"><div class="pdots">${SL.map((_,k)=>`<i class="${k<=i?"on":""}" style="${k===i?"outline:2px solid #CCEF3A":""}"></i>`).join("")}</div><div style="display:flex;gap:8px"><button class="soft" id="bBack" ${i?"":"disabled"}>Anterior</button><button class="btn" id="bNext">${i===n-1?"Terminar entrenamiento":"Siguiente"}</button></div></div></section>
  <p style="text-align:center;margin-top:10px"><button class="soft" id="bSkip" style="min-height:36px;font-size:13px">Docente: saltar el entrenamiento</button></p></div>`;
- app.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const o=B.o[+b.dataset.q];app.querySelectorAll("[data-q]").forEach(x=>x.classList.remove("bad"));
-  if(o[1]){S.quiz[i]=true;save();sfx.pick();b.classList.add("good");$("#qm").className="msg good";$("#qm").textContent=o[2];$("#bNext").disabled=false;app.querySelectorAll(".pdots i")[i].className="on"}
-  else{S.quizMiss=(S.quizMiss||0)+1;save();sfx.bad();b.classList.add("bad");$("#qm").className="msg bad";$("#qm").textContent=o[2]}});
+ if(SL[i+1]){const nx=new Image();nx.src="slides/"+(i+2)+".jpg"}
  $("#bNext").onclick=()=>{S.brief=i+1;save();sfx.whoosh();brief()};
  $("#bBack").onclick=()=>{S.brief=Math.max(0,i-1);save();sfx.whoosh();brief()};
- let armed=false;$("#bSkip").onclick=()=>{if(!armed){armed=true;$("#bSkip").textContent="Toque otra vez para saltarlo";return}BRIEF.forEach((_,k)=>S.quiz[k]=true);S.briefSkipped=true;S.brief=BRIEF.length;save();brief()};
+ let armed=false;$("#bSkip").onclick=()=>{if(!armed){armed=true;$("#bSkip").textContent="Toque otra vez para saltarlo";return}S.briefSkipped=true;S.brief=SL.length;save();brief()};
 }
 
 /* =============== render =============== */
